@@ -115,6 +115,12 @@
       <input id="object_name" maxlength="80" placeholder="Нур савдо маркази" autocomplete="off">
       <div class="err">Obyekt nomini yozing</div>
       <div class="help">Tuman va TQM nomini yozmang — bot o'zi qo'shadi.</div>
+      <div id="activityBox" style="margin-top:12px">
+        <label for="activity">Faoliyat turi</label>
+        <select id="activity"></select>
+        <div class="err">Faoliyat turini tanlang</div>
+        <div class="help">Obyekt nomini yozsangiz, o'zi tanlanadi. Noto'g'ri bo'lsa, almashtiring.</div>
+      </div>
     </div>
   </section>
 
@@ -184,6 +190,43 @@
   var payload = readPayload(), places = (payload || {}).ds || {}, districts = Object.keys(places);
   var kind = "";
 
+  // Faoliyat turlari: [bo'lim, [[HIMOYA qiymati, nomi, kalit so'zlar]]] — teko/faoliyat.py bilan bir xil (test tekshiradi)
+  var ACTIVITIES = [["🛒 Savdo",[["Магазин","Do'kon",["дукон","докон","магазин","маркет","савдо","минимаркет","дискаунтер","хужалик моллари"]],["Савдо мажмуаси","Savdo majmuasi",["мажмуа","савдо маркази","супермаркет","гипермаркет"]],["Бозор","Bozor",["бозор","базар"]],["Аптека","Dorixona",["аптека","дорихона","фарм"]],["Оптика","Optika",["оптика","кузойнак"]],["Виноводочный","Spirtli ichimliklar do'koni",["спиртной","спиртли ичимлик","виноводоч"]],["Ювелирный","Zargarlik do'koni",["ювелир","заргар","тилла","голд"]],["Охотничий","Ovchilik do'koni",["охот","овчи"]],["Кредит магазин","Kredit (nasiya) do'koni",["кредит","насия"]]]],["🍽 Ovqatlanish va dam olish",[["Кафе","Kafe, oshxona, choyxona",["кафе","ошхона","чойхона","сомса","таом","бургер","шашлик","баликхона","фастфуд","лагмон"]],["Ресторан","Restoran, to'yxona",["ресторан","туйхона"]],["Новвойхона","Novvoyxona",["новвой","нонвой","нон цех"]],["Караоке бар","Karaoke bar",["караоке"]],["Ночной клуб","Tungi klub",["ночной","тунги","клуб"]],["Бильярдный клуб","Bilyardxona",["билярд","билярд"]],["Интернет клуб","Internet (kompyuter) klub",["интернет","компютер","гейм","гаме"]],["Боулинг","Bouling",["боулинг"]],["Гостиница","Mehmonxona",["гостиница","мехмонхона","хостел"]],["Сауна","Sauna, hammom",["сауна","хаммом"]],["Парк","Istirohat bog'i",["парк","истирохат"]],["Театр","Teatr, madaniyat uyi",["театр","маданият"]],["Музей","Muzey",["музей"]]]],["🏫 Ta'lim",[["Школа","Maktab",["мактаб","школа","идум"]],["Частная школа","Xususiy maktab",["хусусий мактаб","нтм мактаб"]],["Школа (БУСМ)","BO'SM (bolalar-o'smirlar sport maktabi)",["бусм"]],["Детский сад","Davlat bog'chasi (MTT)",["богча","бохча","мтт","мтм","дмтт","детский"]],["Детский сад Ч","Xususiy bog'cha",["хусусий богча","оилавий богча","хусусий мтт","нтм богча","кидс","болажон"]],["Детский дом","Bolalar uyi",["болалар уйи","мехрибонлик"]],["Интернат","Internat",["интернат"]],["Лицей","Litsey",["лицей"]],["Колледж","Kollej, texnikum",["колледж","коллеж","техникум"]],["Институт","Institut",["институт"]],["Институт фак","Institut fakulteti",["факултет"]],["Университет","Universitet",["университет"]],["Академия","Akademiya",["академия"]],["Учебный центр","O'quv markazi",["укув"]],["мусика ва санъат","Musiqa va san'at maktabi",["мусика","санат"]],["Библиотека","Kutubxona",["кутубхона","библиотека"]],["Общежитие","Yotoqxona",["ётокхона","общежитие"]]]],["🏥 Tibbiyot",[["Больница","Shifoxona",["шифохона","касалхона","болница","тиббиёт бирлашма","госпитал"]],["Клиника","Xususiy klinika",["клиника","шифо","мед"]],["Поликлиника","Poliklinika, QVP",["поликлиника","квп"]],["Скорая помощь","Tez yordam",["тез ёрдам","тез тиббий"]],["Стоматология","Stomatologiya",["стоматология","дентал","тиш"]],["Лаборатория","Laboratoriya",["лаборатория"]],["Склад Наркотик","Narkotik moddalar ombori",["наркотик"]]]],["🏦 Moliya",[["Банк","Bank",["банк"]],["Минибанк","Minibank",["минибанк"]],["Банкомат","Bankomat",["банкомат"]],["Касса","Kassa",["касса"]],["Корхона кассаси","Korxona kassasi",["корхона кассаси"]],["Обменный пункт","Valyuta ayirboshlash",["обменный","валюта","айирбошлаш"]],["Ломбард","Lombard",["ломбард"]],["Пайнет","Paynet",["пайнет"]],["Нотариус","Notarius",["нотариус"]],["Авиакасса","Aviakassa",["авиакасса"]]]],["⛽️ Transport va yoqilg'i",[["АЗС","AYOQSH (benzin)",["аёкш","азс","бензин"]],["Заправка","Gaz zapravka (metan, propan)",["заправка","запрафка","метан","пропан","агткш","шахобча"]],["Заправка - касса","Zapravka kassasi",["заправка кассаси","запрафка кассаси"]],["Автомойка","Avtomoyka",["мойка"]],["Автосервис","Avtoservis, ustaxona",["автосервис","сервис","сервиз","устахона"]],["Автосалон","Avtosalon",["автосалон"]],["Автопарк","Avtopark",["автопарк"]],["Штрафстоянка","Jarima maydonchasi",["штраф","жарима майдон"]],["Остановка","Bekat",["бекат","остановка"]]]],["🏛 Davlat va jamoat",[["МФЙ","MFY idorasi",["мфй идора","махалла идора","мфй бино"]],["Хокимият","Hokimiyat",["хокимият","хокимлик"]],["Министерство","Vazirlik, boshqarma",["вазирлик","бошкарма","министерство"]],["Прокуратура","Prokuratura",["прокуратура"]],["Суд","Sud",["суд","суди"]],["ДХХ","DXX",["дхх"]],["Военкомат","Mudofaa bo'limi",["военкомат","мудофаа"]],["Посольство","Elchixona",["елчихона","посолство"]],["Архив","Arxiv",["архив"]],["Сайлов участ","Saylov uchastkasi",["сайлов"]],["референдум","Referendum uchastkasi",["референдум"]],["Масжид","Masjid",["масжид","жоме","жоме"]],["Церковь","Cherkov",["черков","церков"]],["Комната ПЦН","PSN xonasi",["пцн"]],["Оружейная","Qurol-yarog' xonasi",["курол","оружей"]],["Сторожевое пом","Qorovulxona",["коровул","кпп","сторож"]]]],["🏭 Ishlab chiqarish va ombor",[["Завод","Zavod, korxona",["завод","корхона","фабрика"]],["Комбинат","Kombinat",["комбинат"]],["Цех","Sex",["цех","текстил"]],["Склад","Ombor",["склад","омбор"]],["Офис - Склад","Ofis va ombor",["офис омбор"]],["Хранилище","Saqlash joyi",["хранилище","саклаш"]],["Газ","Gaz ta'minoti obyekti",["газ таминот","худудгаз"]],["Электроэнергия","Elektr ta'minoti obyekti",["електр таминот","худудий електр","подстанция"]],["АТС","ATS (telefon stansiyasi)",["атс","телеком"]],["Спец.помещение","Maxsus xona",["махсус хона"]]]],["💇 Xizmat ko'rsatish",[["Салон красоты","Go'zallik saloni, sartaroshxona",["гузаллик","сартарош","салон красоты"]],["Спа салон","SPA salon",["спа"]],["Свадебный салон","To'y liboslari saloni",["келин","либос","свадебный"]],["Фитнес клуб","Fitnes klub",["фитнес"]],["спорт комплекс","Sport majmuasi",["спорт","арена","стадион","уйингох"]],["Спорт школа","Sport maktabi",["спорт мактаб"]],["Бассейн","Basseyn",["бассейн"]],["Ателье","Atelye (tikuvchilik)",["ателе","тикув"]],["Фотостудия","Fotostudiya",["фото"]],["Типография","Bosmaxona",["типография","босмахона"]],["Химчистка","Kimyoviy tozalash",["химчистка","тозалаш"]]]],["🏢 Idora va boshqa",[["Офис","Ofis",["офис"]],["Контора","Idora",["идора","контора"]],["Радиостанция","Radiostansiya",["радио"]],["Телевидение","Televideniye",["телевидение","телеканал"]],["Кабельное ТВ","Kabel TV",["кабел"]],["Лифтерская","Lift xonasi",["лифт"]],["Подъезд","Uy podyezdi",["подез","падез","йулак","подезд"]],["Род комплекс","Tug'ruqxona",["тугрук"]],["Объект","Boshqa obyekt",[]]]]];
+  var picked = false;                          // foydalanuvchi o'zi tanlagan bo'lsa, taklif almashtirmaydi
+  $("activity").appendChild(new Option("— tanlang —", ""));
+  ACTIVITIES.forEach(function (g) {
+    var box = document.createElement("optgroup");
+    box.label = g[0];
+    g[1].forEach(function (a) { box.appendChild(new Option(a[1], a[0])); });
+    $("activity").appendChild(box);
+  });
+  function normal(text) {
+    var two = {"o'": "у", "g'": "г", sh: "ш", ch: "ч", yo: "ё", yu: "ю", ya: "я", ye: "е", ts: "ц"};
+    var one = {a: "а", b: "б", d: "д", e: "е", f: "ф", g: "г", h: "х", i: "и", j: "ж", k: "к", l: "л", m: "м", n: "н", o: "о",
+               p: "п", q: "к", r: "р", s: "с", t: "т", u: "у", v: "в", x: "х", y: "й", z: "з", c: "с", w: "в",
+               "ў": "у", "қ": "к", "ғ": "г", "ҳ": "х", "э": "е", "ъ": "", "ь": ""};
+    return text.toLowerCase().replace(/[ʻʼ‘’`´]/g, "'").replace(/o'|g'|sh|ch|yo|yu|ya|ye|ts/g, function (m) { return two[m]; })
+      .replace(/./g, function (c) { return c in one ? one[c] : c; }).replace(/'/g, "").replace(/[^а-яё0-9]/g, " ").trim().split(/\s+/);
+  }
+  function suggest(name) {
+    var words = normal(name), best = "", size = 0;
+    function has(k) { return words.some(function (w) { return k.length > 3 ? w.indexOf(k) === 0 : w === k; }); }
+    ACTIVITIES.forEach(function (g) {
+      g[1].forEach(function (a) {
+        a[2].forEach(function (key) {
+          if (key.length > size && key.split(" ").every(has)) { size = key.length; best = a[0]; }
+        });
+      });
+    });
+    return best;
+  }
+  $("activity").addEventListener("change", function () { picked = !!this.value; });
+  $("object_name").addEventListener("input", function () {
+    if (picked) return;
+    $("activity").value = suggest(this.value);
+    if ($("activity").value && $("activityBox").classList.contains("bad")) check("activity");
+  });
+
   function fill(select, items) {
     select.innerHTML = "";
     if (items.length !== 1) select.appendChild(new Option("— tanlang —", ""));
@@ -237,6 +280,7 @@
     pin: function (v) { return /^\d{4}$/.test(v); },
     sim: function (v) { return !v || digits("sim").length === 9; },
     object_name: function (v) { return kind !== "Obyekt" || (v.trim().length >= 2 && !/^\d+$/.test(v.trim())); },
+    activity: function (v) { return kind !== "Obyekt" || !!v; },
     owner: function (v) { return !/\d/.test(v) && v.trim().split(/\s+/).filter(function (w) { return w.length > 1; }).length >= 2; },
     phone: function () { return digits("phone").length === 9; },
     street: function (v) { v = v.trim(); return v.length >= 3 && !/^\d+$/.test(v); },
@@ -269,7 +313,8 @@
     var text = function (id) { return $(id).value.trim(); };
     var data = {
       v: 1, form: "teko", district: text("district"), tqm: text("tqm"), device: text("account") + " " + text("pin"),
-      kind: kind, object_name: kind === "Obyekt" ? text("object_name") : "", owner: text("owner"),
+      kind: kind, object_name: kind === "Obyekt" ? text("object_name") : "",
+      activity: kind === "Obyekt" ? text("activity") : "", owner: text("owner"),
       phone: digits("phone"), street: text("street"), house: text("house"),
       flat: kind === "Obyekt" ? "" : text("flat"), landmark: text("landmark"), sim: digits("sim")
     };
