@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="referrer" content="no-referrer">
+<title>Yangi TEKO arizasi</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f2f3f5);
+    --text: var(--tg-theme-text-color, #1c1d1f);
+    --hint: var(--tg-theme-hint-color, #8a8f98);
+    --accent: var(--tg-theme-button-color, #2481cc);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --danger: #d64545;
+    --ok: #2e9d5b;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg2); color: var(--text);
+    font: 16px/1.4 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 12px 12px 96px; }
+  h1 { font-size: 20px; margin: 4px 4px 2px; }
+  .sub { color: var(--hint); font-size: 14px; margin: 0 4px 12px; }
+  section { background: var(--bg); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
+  section h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--hint);
+    margin: 0 0 8px; font-weight: 600; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 10px 0 4px; }
+  label:first-of-type { margin-top: 0; }
+  input, select { width: 100%; font: inherit; color: var(--text); background: var(--bg2);
+    border: 1.5px solid transparent; border-radius: 10px; padding: 11px 12px; outline: none; }
+  input:focus, select:focus { border-color: var(--accent); }
+  .bad input, .bad select { border-color: var(--danger); }
+  .err { color: var(--danger); font-size: 13px; margin-top: 4px; display: none; }
+  .bad .err { display: block; }
+  .help { color: var(--hint); font-size: 12.5px; margin-top: 4px; }
+  .seg { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+  .seg button { font: inherit; font-size: 14.5px; padding: 10px 6px; border-radius: 10px; cursor: pointer;
+    border: 1.5px solid var(--bg2); background: var(--bg2); color: var(--text); }
+  .seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chips button { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 16px; cursor: pointer;
+    border: 1px solid var(--accent); background: transparent; color: var(--accent); max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 8px; font-weight: 400; }
+  .check input { width: 20px; height: 20px; padding: 0; }
+  .phone { display: flex; align-items: stretch; }
+  .phone span { background: var(--bg2); border-radius: 10px 0 0 10px; padding: 11px 4px 11px 12px; color: var(--hint); }
+  .phone input { border-radius: 0 10px 10px 0; padding-left: 4px; }
+  .fixed { font-weight: 600; }
+  section > div + div:not(.help), .help + .row { margin-top: 12px; }
+  .seg.missing button { border-color: var(--danger); }
+  .hidden { display: none !important; }
+  #fallback { position: fixed; left: 12px; right: 12px; bottom: 12px; padding: 14px; border: 0; border-radius: var(--radius);
+    font: inherit; font-weight: 600; background: var(--accent); color: var(--accent-text); }
+  #notice { background: #fff4d6; color: #6b4e00; border-radius: var(--radius); padding: 10px 12px; font-size: 14px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>📋 Yangi TEKO arizasi</h1>
+  <p class="sub">Hamma maydonni to'ldiring. Keyin bot lokatsiyani so'raydi va ma'lumotni tekshirish uchun ko'rsatadi.</p>
+  <div id="notice" class="hidden"></div>
+
+  <section>
+    <h2>1. Hudud</h2>
+    <div id="districtBox">
+      <label for="district">Qurilma o'rnatilgan tuman yoki shahar</label>
+      <select id="district"></select>
+      <div class="err">Tumanni tanlang</div>
+    </div>
+    <div id="placeFixed" class="fixed hidden"></div>
+    <div id="tqmBox">
+      <label for="tqm">Qurilmaga javob beradigan TQM</label>
+      <select id="tqm"></select>
+      <div class="err">TQMni tanlang</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Qurilma</h2>
+    <div class="help">Raqam ham, kod ham qurilma ichidagi yorliqda yozilgan.</div>
+    <div class="row">
+      <div>
+        <label for="account">Qurilma raqami (П/Н)</label>
+        <input id="account" inputmode="numeric" maxlength="16" placeholder="00141154" autocomplete="off">
+        <div class="err">Faqat raqam. Boshidagi nollarni ham yozing</div>
+      </div>
+      <div>
+        <label for="pin">4 xonali kodi</label>
+        <input id="pin" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off">
+        <div class="err">Aynan 4 ta raqam</div>
+      </div>
+    </div>
+    <div>
+      <label for="sim">Qurilma ichidagi SIM raqami (bo'lsa)</label>
+      <div class="phone"><span>+998</span><input id="sim" inputmode="tel" placeholder="70 123 45 67" maxlength="12" autocomplete="off"></div>
+      <div class="err">9 ta raqam yoki bo'sh qoldiring</div>
+      <div class="help">Bu egasining telefoni emas. Bilmasangiz, bo'sh qoldiring.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Qayerga o'rnatilgan</h2>
+    <div class="seg" id="kind">
+      <button type="button" data-v="Xonadon">🏠 Xonadon</button>
+      <button type="button" data-v="Obyekt">🏢 Obyekt</button>
+    </div>
+    <div class="help">Xonadon — uy yoki kvartira. Obyekt — do'kon, oshxona, maktab, idora va boshqalar.</div>
+    <div id="objectNameBox" class="hidden">
+      <label for="object_name">Obyekt nomi</label>
+      <input id="object_name" maxlength="80" placeholder="Нур савдо маркази" autocomplete="off">
+      <div class="err">Obyekt nomini yozing</div>
+      <div class="help">Tuman va TQM nomini yozmang — bot o'zi qo'shadi.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. <span id="whoTitle">Xonadon egasi</span></h2>
+    <div>
+      <label for="owner">F.I.Sh (to'liq)</label>
+      <input id="owner" maxlength="100" placeholder="Собиров Алишер Ахмадович" autocomplete="off">
+      <div class="err">Familiya, ism va otasining ismini yozing</div>
+      <div class="help">Lotin yoki kirill — farqi yo'q, bot o'zi kirillga o'giradi.</div>
+    </div>
+    <div>
+      <label for="phone">Telefon</label>
+      <div class="phone"><span>+998</span><input id="phone" inputmode="tel" placeholder="90 123 45 67" maxlength="12" autocomplete="off"></div>
+      <div class="err">9 ta raqam: 90 123 45 67</div>
+      <div class="help">Signal kelganda shu raqamga qo'ng'iroq qilinadi.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>5. Manzil</h2>
+    <div>
+      <label for="street">MFY va ko'cha</label>
+      <input id="street" maxlength="120" placeholder="Теракзор МФЙ Ёдгорлик кўчаси" autocomplete="off">
+      <div class="err">MFY va ko'cha nomini yozing (uy raqamisiz)</div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="house">Uy (bo'lsa)</label>
+        <input id="house" maxlength="12" placeholder="125А" autocomplete="off">
+        <div class="err">Masalan: 125, 125А, 12/3</div>
+      </div>
+      <div id="flatBox">
+        <label for="flat">Xonadon (bo'lsa)</label>
+        <input id="flat" maxlength="8" placeholder="45" autocomplete="off">
+        <div class="err">Masalan: 45</div>
+      </div>
+    </div>
+    <div>
+      <label for="landmark">Mo'ljal (bo'lsa)</label>
+      <input id="landmark" maxlength="100" placeholder="маҳалла идораси ёнида" autocomplete="off">
+      <div class="err">Tushunarliroq yozing yoki bo'sh qoldiring</div>
+      <div class="help">Guruh obyektni tez topishi uchun.</div>
+    </div>
+  </section>
+</main>
+<button id="fallback" type="button" class="hidden">Davom etish</button>
+
+<script>
+(function () {
+  "use strict";
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var $ = function (id) { return document.getElementById(id); };
+  var inTelegram = tg && tg.platform && tg.platform !== "unknown";
+
+  // Bot bergan tuman/TQM ro'yxati (?p=). Sahifa hech narsa saqlamaydi va hech qayerga yubormaydi:
+  // to'ldirilgan ma'lumot faqat Telegram orqali botga boradi.
+  function readPayload() {
+    try {
+      var raw = (new URLSearchParams(location.search).get("p") || "").replace(/-/g, "+").replace(/_/g, "/");
+      while (raw.length % 4) raw += "=";
+      var bin = atob(raw), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) { return null; }
+  }
+  var payload = readPayload(), places = (payload || {}).ds || {}, districts = Object.keys(places);
+  var kind = "";
+
+  function fill(select, items) {
+    select.innerHTML = "";
+    if (items.length !== 1) select.appendChild(new Option("— tanlang —", ""));
+    items.forEach(function (it) { select.appendChild(new Option(it, it)); });
+  }
+  function refreshTqm() {
+    var list = places[$("district").value] || [];
+    fill($("tqm"), list);
+    var one = districts.length === 1;
+    $("tqmBox").classList.toggle("hidden", one && list.length === 1);
+    if (one) $("placeFixed").textContent = "🏢 " + districts[0] + (list.length === 1 ? ", " + list[0] : "");
+  }
+  fill($("district"), districts);
+  $("districtBox").classList.toggle("hidden", districts.length === 1);
+  $("placeFixed").classList.toggle("hidden", districts.length !== 1);
+  $("district").addEventListener("change", refreshTqm);
+  refreshTqm();
+
+  $("kind").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button");
+    if (!b) return;
+    kind = b.dataset.v;
+    Array.prototype.forEach.call(this.children, function (c) { c.setAttribute("aria-pressed", String(c === b)); });
+    this.classList.remove("missing");
+    $("objectNameBox").classList.toggle("hidden", kind !== "Obyekt");
+    $("flatBox").classList.toggle("hidden", kind === "Obyekt");
+    $("whoTitle").textContent = kind === "Obyekt" ? "Obyekt mas'uli" : "Xonadon egasi";
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+  });
+
+  function digits(id) { return $(id).value.replace(/\D/g, ""); }
+  ["phone", "sim"].forEach(function (id) {
+    $(id).addEventListener("input", function () {
+      var d = digits(id);
+      if (d.indexOf("998") === 0 && d.length > 9) d = d.slice(3);
+      d = d.slice(0, 9);
+      this.value = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean).join(" ");
+    });
+  });
+  ["account", "pin"].forEach(function (id) {
+    $(id).addEventListener("input", function () { this.value = digits(id); });
+  });
+
+  // Tekshiruvlar (bot ham qayta tekshiradi)
+  var HOUSE = /^[0-9]{1,5}([\/\-][0-9A-Za-zА-Яа-я]{1,4}|[A-Za-zА-Яа-я])?$/;
+  function house(v) { v = v.replace(/\s+/g, ""); return !v || HOUSE.test(v); }
+  var rules = {
+    district: function (v) { return !!v; },
+    tqm: function (v) { return !!v; },
+    account: function (v) { return /^\d{1,16}$/.test(v); },
+    pin: function (v) { return /^\d{4}$/.test(v); },
+    sim: function (v) { return !v || digits("sim").length === 9; },
+    object_name: function (v) { return kind !== "Obyekt" || (v.trim().length >= 2 && !/^\d+$/.test(v.trim())); },
+    owner: function (v) { return !/\d/.test(v) && v.trim().split(/\s+/).filter(function (w) { return w.length > 1; }).length >= 2; },
+    phone: function () { return digits("phone").length === 9; },
+    street: function (v) { v = v.trim(); return v.length >= 3 && !/^\d+$/.test(v); },
+    house: house,
+    flat: function (v) { return kind === "Obyekt" || house(v); },
+    landmark: function (v) { v = v.trim(); return !v || v.length >= 3; }
+  };
+  function check(id) {
+    var ok = rules[id]($(id).value || "");
+    $(id).closest("div:not(.phone)").classList.toggle("bad", !ok);
+    return ok;
+  }
+  Object.keys(rules).forEach(function (id) {
+    $(id).addEventListener("blur", function () { if (this.value) check(id); });
+    $(id).addEventListener("input", function () { if (this.closest(".bad")) check(id); });
+    $(id).addEventListener("change", function () { if (this.closest(".bad")) check(id); });
+  });
+
+  function submit() {
+    var bad = Object.keys(rules).filter(function (id) { return !check(id); });
+    if (!kind) $("kind").classList.add("missing");
+    if (bad.length || !kind) {
+      var order = ["district", "tqm", "account", "pin", "sim"];
+      var first = bad[0] && (kind || order.indexOf(bad[0]) >= 0) ? $(bad[0]) : $("kind");
+      first.scrollIntoView({behavior: "smooth", block: "center"});
+      if (first.focus) first.focus({preventScroll: true});
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+      return;
+    }
+    var text = function (id) { return $(id).value.trim(); };
+    var data = {
+      v: 1, form: "teko", district: text("district"), tqm: text("tqm"), device: text("account") + " " + text("pin"),
+      kind: kind, object_name: kind === "Obyekt" ? text("object_name") : "", owner: text("owner"),
+      phone: digits("phone"), street: text("street"), house: text("house"),
+      flat: kind === "Obyekt" ? "" : text("flat"), landmark: text("landmark"), sim: digits("sim")
+    };
+    if (inTelegram) {
+      tg.sendData(JSON.stringify(data));      // bot ma'lumotni oladi, oyna o'zi yopiladi
+    } else {
+      $("notice").textContent = "Sinov rejimi: forma to'g'ri to'ldirildi. Yuborish uchun uni botdagi tugma orqali oching.";
+      $("notice").classList.remove("hidden");
+      $("notice").scrollIntoView({block: "center"});
+      window.__lastData = data;
+    }
+  }
+
+  if (inTelegram) {
+    tg.ready(); tg.expand();
+    tg.MainButton.setParams({text: "Davom etish → lokatsiya", is_visible: true});
+    tg.MainButton.onClick(submit);
+  } else {
+    $("fallback").classList.remove("hidden");
+    $("fallback").addEventListener("click", submit);
+  }
+  if (!districts.length) {
+    $("notice").textContent = "⚠️ Forma botdagi tugma orqali ochilmagan — hudud ro'yxati yo'q.";
+    $("notice").classList.remove("hidden");
+  }
+})();
+</script>
+</body>
+</html>
