@@ -112,10 +112,21 @@
   <section>
     <h2>Fuqaro</h2>
     <div>
-      <label for="citizen_name">F.I.Sh (to'liq)</label>
-      <input id="citizen_name" maxlength="120" placeholder="Собиров Алишер Ахмадович" autocomplete="off">
-      <div class="err">Familiya, ism va otasining ismini yozing</div>
+      <label for="lastname">Familiya</label>
+      <input id="lastname" maxlength="40" placeholder="Собиров" autocomplete="off">
+      <div class="err">Familiyani to'liq yozing</div>
+    </div>
+    <div>
+      <label for="firstname">Ism</label>
+      <input id="firstname" maxlength="40" placeholder="Алишер" autocomplete="off">
+      <div class="err">Ismni to'liq yozing</div>
+    </div>
+    <div>
+      <label for="patronymic">Otasining ismi</label>
+      <input id="patronymic" maxlength="40" placeholder="Ахмадович" autocomplete="off">
+      <div class="err">To'liq yozing, bosh harfning o'zi yetmaydi</div>
       <div class="help">Lotin yoki kirill — farqi yo'q, bot o'zi kirillga o'giradi.</div>
+      <label class="check"><input type="checkbox" id="nopatr"> Pasportida otasining ismi yo'q</label>
     </div>
     <div>
       <label for="phone">Telefon</label>
@@ -127,11 +138,16 @@
   <section>
     <h2>Manzil</h2>
     <div>
-      <label for="street">MFY va ko'cha</label>
-      <input id="street" maxlength="150" placeholder="Бирлик МФЙ Тиллохон кўчаси" autocomplete="off">
-      <div class="err">MFY va ko'cha nomini yozing (uy raqamisiz)</div>
-      <div class="help">Tuman nomini yozmang — bot o'zi qo'shadi.</div>
+      <label for="mfy">MFY (mahalla) nomi</label>
+      <input id="mfy" maxlength="60" placeholder="Бирлик" autocomplete="off">
+      <div class="err">Mahalla nomini to'liq yozing</div>
       <div class="chips" id="recent"></div>
+    </div>
+    <div>
+      <label for="street">Ko'cha nomi</label>
+      <input id="street" maxlength="80" placeholder="Тиллохон" autocomplete="off">
+      <div class="err">Ko'cha nomini to'liq yozing (uy raqamisiz)</div>
+      <div class="help">Tuman nomi va uy raqamini bu yerga yozmang.</div>
     </div>
     <div class="row">
       <div>
@@ -142,7 +158,7 @@
       <div>
         <label for="flat">Xonadon</label>
         <input id="flat" inputmode="numeric" maxlength="8" placeholder="45" autocomplete="off">
-        <div class="err">Faqat raqam</div>
+        <div class="err">Raqamini yozing yoki «Xonadon yo'q»ni belgilang</div>
       </div>
     </div>
     <label class="check"><input type="checkbox" id="noflat"> Xonadon yo'q (hovli uy)</label>
@@ -231,7 +247,11 @@
   (P.st || []).forEach(function (s) {
     var b = document.createElement("button");
     b.type = "button"; b.textContent = "📍 " + s; b.title = s;
-    b.addEventListener("click", function () { $("street").value = s; check("street"); });
+    b.addEventListener("click", function () { 
+      var m = s.match(/^(.*?)[\s,]*МФЙ[\s,]*(.*)$/i);       // oldingi manzil: «Бирлик МФЙ Тиллохон кучаси»
+      $("mfy").value = m ? m[1] : ""; $("street").value = m ? m[2] : s;
+      check("mfy"); check("street");
+    });
     $("recent").appendChild(b);
   });
 
@@ -248,17 +268,26 @@
     if (this.checked) { $("flat").value = ""; mark("flat", true); }
   });
 
+  $("nopatr").addEventListener("change", function () {
+    $("patronymic").disabled = this.checked;
+    if (this.checked) { $("patronymic").value = ""; mark("patronymic", true); }
+  });
+
   // ---- tekshiruvlar (bot ham qayta tekshiradi)
   var HOUSE = /^[0-9]{1,5}([\/\-][0-9A-Za-zА-Яа-я]{1,4}|[A-Za-zА-Яа-я])?$/;   // ktc/text.py bilan bir xil
+  function letters(v) { return v.replace(/[^A-Za-zА-Яа-яЎўҚқҒғҲҳЁё]/g, "").length; }
   var rules = {
     district: function (v) { return !!v; },
     tqm: function (v) { return !!v; },
     own_kts: function (v) { return state.own !== "1" || /^\d{4,6}$/.test(v); },
-    object_name: function (v) { return state.object_type !== "Объект" || v.trim().length >= 2; },
-    citizen_name: function (v) { return v.trim().split(/\s+/).filter(function (w) { return w.length > 1; }).length >= 2; },
-    street: function (v) { v = v.trim(); return v.length >= 3 && !/^\d+$/.test(v); },
+    object_name: function (v) { return state.object_type !== "Объект" || v.trim().length >= 3; },
+    lastname: function (v) { return letters(v) >= 2 && !/\d/.test(v); },
+    firstname: function (v) { return letters(v) >= 2 && !/\d/.test(v); },
+    patronymic: function (v) { return $("nopatr").checked || (letters(v) >= 4 && !/\d/.test(v)); },
+    mfy: function (v) { return letters(v) >= 3; },
+    street: function (v) { return letters(v) >= 3; },
     house: function (v) { return HOUSE.test(v.replace(/\s+/g, "")); },
-    flat: function (v) { return $("noflat").checked || v.trim() === "" || HOUSE.test(v.replace(/\s+/g, "")); },
+    flat: function (v) { return $("noflat").checked || HOUSE.test(v.replace(/\s+/g, "")); },
     phone: function (v) { return v.replace(/\D/g, "").length === 9; }
   };
   function mark(id, ok) {
@@ -289,10 +318,12 @@
       return null;
     }
     return {
-      v: 1, own: state.own === "1", own_kts: state.own === "1" ? $("own_kts").value : "",
+      v: 2, own: state.own === "1", own_kts: state.own === "1" ? $("own_kts").value : "",
       district: district, tqm: tqm, category: state.category, object_type: state.object_type,
       object_name: state.object_type === "Объект" ? $("object_name").value.trim() : "",
-      citizen_name: $("citizen_name").value.trim(), street: $("street").value.trim(),
+      lastname: $("lastname").value.trim(), firstname: $("firstname").value.trim(),
+      patronymic: $("patronymic").value.trim(), nopatr: $("nopatr").checked,
+      mfy: $("mfy").value.trim(), street: $("street").value.trim(),
       house: $("house").value.trim(), flat: $("noflat").checked ? "" : $("flat").value.trim(),
       noflat: $("noflat").checked, phone: "998" + $("phone").value.replace(/\D/g, "")
     };
@@ -305,7 +336,7 @@
     if (tg && tg.sendData && tg.initData !== undefined && tg.platform !== "unknown") {
       tg.sendData(text);           // bot ma'lumotni oladi, oyna o'zi yopiladi
     } else {
-      $("notice").textContent = "Sinov rejimi (Telegram tashqarisida): " + text;
+      $("notice").textContent = "Sinov rejimi: forma to'g'ri to'ldirildi. Yuborish uchun uni botdagi tugma orqali oching.";
       $("notice").classList.remove("hidden");
       window.__lastData = data;
     }

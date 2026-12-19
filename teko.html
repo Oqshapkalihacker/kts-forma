@@ -96,10 +96,11 @@
       </div>
     </div>
     <div>
-      <label for="sim">Qurilma ichidagi SIM raqami (bo'lsa)</label>
+      <label for="sim">Qurilma ichidagi SIM raqami</label>
       <div class="phone"><span>+998</span><input id="sim" inputmode="tel" placeholder="70 123 45 67" maxlength="12" autocomplete="off"></div>
-      <div class="err">9 ta raqam yoki bo'sh qoldiring</div>
-      <div class="help">Bu egasining telefoni emas. Bilmasangiz, bo'sh qoldiring.</div>
+      <div class="err">9 ta raqam yozing yoki «Bilmayman»ni belgilang</div>
+      <div class="help">Bu egasining telefoni emas.</div>
+      <label class="check"><input type="checkbox" id="no_sim"> SIM raqamini bilmayman</label>
     </div>
   </section>
 
@@ -127,10 +128,21 @@
   <section>
     <h2>4. <span id="whoTitle">Xonadon egasi</span></h2>
     <div>
-      <label for="owner">F.I.Sh (to'liq)</label>
-      <input id="owner" maxlength="100" placeholder="Собиров Алишер Ахмадович" autocomplete="off">
-      <div class="err">Familiya, ism va otasining ismini yozing</div>
+      <label for="lastname">Familiya</label>
+      <input id="lastname" maxlength="40" placeholder="Собиров" autocomplete="off">
+      <div class="err">Familiyani to'liq yozing</div>
+    </div>
+    <div>
+      <label for="firstname">Ism</label>
+      <input id="firstname" maxlength="40" placeholder="Алишер" autocomplete="off">
+      <div class="err">Ismni to'liq yozing</div>
+    </div>
+    <div>
+      <label for="patronymic">Otasining ismi</label>
+      <input id="patronymic" maxlength="40" placeholder="Ахмадович" autocomplete="off">
+      <div class="err">To'liq yozing, bosh harfning o'zi yetmaydi</div>
       <div class="help">Lotin yoki kirill — farqi yo'q, bot o'zi kirillga o'giradi.</div>
+      <label class="check"><input type="checkbox" id="nopatr"> Pasportida otasining ismi yo'q</label>
     </div>
     <div>
       <label for="phone">Telefon</label>
@@ -143,26 +155,34 @@
   <section>
     <h2>5. Manzil</h2>
     <div>
-      <label for="street">MFY va ko'cha</label>
-      <input id="street" maxlength="120" placeholder="Теракзор МФЙ Ёдгорлик кўчаси" autocomplete="off">
-      <div class="err">MFY va ko'cha nomini yozing (uy raqamisiz)</div>
+      <label for="mfy">MFY (mahalla) nomi</label>
+      <input id="mfy" maxlength="60" placeholder="Теракзор" autocomplete="off">
+      <div class="err">Mahalla nomini to'liq yozing</div>
+    </div>
+    <div>
+      <label for="street">Ko'cha nomi</label>
+      <input id="street" maxlength="80" placeholder="Ёдгорлик" autocomplete="off">
+      <div class="err">Ko'cha nomini to'liq yozing (uy raqamisiz)</div>
+      <div class="help">Tuman nomi va uy raqamini bu yerga yozmang.</div>
     </div>
     <div class="row">
       <div>
-        <label for="house">Uy (bo'lsa)</label>
+        <label for="house">Uy raqami</label>
         <input id="house" maxlength="12" placeholder="125А" autocomplete="off">
         <div class="err">Masalan: 125, 125А, 12/3</div>
+        <label class="check"><input type="checkbox" id="no_house"> Raqami yo'q</label>
       </div>
       <div id="flatBox">
-        <label for="flat">Xonadon (bo'lsa)</label>
+        <label for="flat">Xonadon raqami</label>
         <input id="flat" maxlength="8" placeholder="45" autocomplete="off">
         <div class="err">Masalan: 45</div>
+        <label class="check"><input type="checkbox" id="no_flat"> Hovli uy</label>
       </div>
     </div>
     <div>
-      <label for="landmark">Mo'ljal (bo'lsa)</label>
+      <label for="landmark">Mo'ljal</label>
       <input id="landmark" maxlength="100" placeholder="маҳалла идораси ёнида" autocomplete="off">
-      <div class="err">Tushunarliroq yozing yoki bo'sh qoldiring</div>
+      <div class="err">Mo'ljalni tushunarli yozing (kamida 5 harf)</div>
       <div class="help">Guruh obyektni tez topishi uchun.</div>
     </div>
   </section>
@@ -272,21 +292,32 @@
 
   // Tekshiruvlar (bot ham qayta tekshiradi)
   var HOUSE = /^[0-9]{1,5}([\/\-][0-9A-Za-zА-Яа-я]{1,4}|[A-Za-zА-Яа-я])?$/;
-  function house(v) { v = v.replace(/\s+/g, ""); return !v || HOUSE.test(v); }
+  function letters(v) { return v.replace(/[^A-Za-zА-Яа-яЎўҚқҒғҲҳЁё]/g, "").length; }
+  function numbered(id, v) { return $("no_" + id).checked || HOUSE.test(v.replace(/\s+/g, "")); }
+  ["sim", "house", "flat", "patr"].forEach(function (id) {
+    var box = $("no" + (id === "patr" ? "" : "_") + id), field = id === "patr" ? "patronymic" : id;
+    box.addEventListener("change", function () {
+      $(field).disabled = this.checked;
+      if (this.checked) { $(field).value = ""; check(field); }
+    });
+  });
   var rules = {
     district: function (v) { return !!v; },
     tqm: function (v) { return !!v; },
     account: function (v) { return /^\d{1,16}$/.test(v); },
     pin: function (v) { return /^\d{4}$/.test(v); },
-    sim: function (v) { return !v || digits("sim").length === 9; },
-    object_name: function (v) { return kind !== "Obyekt" || (v.trim().length >= 2 && !/^\d+$/.test(v.trim())); },
+    sim: function () { return $("no_sim").checked || digits("sim").length === 9; },
+    object_name: function (v) { return kind !== "Obyekt" || (v.trim().length >= 3 && !/^\d+$/.test(v.trim())); },
     activity: function (v) { return kind !== "Obyekt" || !!v; },
-    owner: function (v) { return !/\d/.test(v) && v.trim().split(/\s+/).filter(function (w) { return w.length > 1; }).length >= 2; },
+    lastname: function (v) { return letters(v) >= 2 && !/\d/.test(v); },
+    firstname: function (v) { return letters(v) >= 2 && !/\d/.test(v); },
+    patronymic: function (v) { return $("nopatr").checked || (letters(v) >= 4 && !/\d/.test(v)); },
     phone: function () { return digits("phone").length === 9; },
-    street: function (v) { v = v.trim(); return v.length >= 3 && !/^\d+$/.test(v); },
-    house: house,
-    flat: function (v) { return kind === "Obyekt" || house(v); },
-    landmark: function (v) { v = v.trim(); return !v || v.length >= 3; }
+    mfy: function (v) { return letters(v) >= 3; },
+    street: function (v) { return letters(v) >= 3; },
+    house: function (v) { return numbered("house", v); },
+    flat: function (v) { return kind === "Obyekt" || numbered("flat", v); },
+    landmark: function (v) { return letters(v) >= 5; }
   };
   function check(id) {
     var ok = rules[id]($(id).value || "");
@@ -312,10 +343,12 @@
     }
     var text = function (id) { return $(id).value.trim(); };
     var data = {
-      v: 1, form: "teko", district: text("district"), tqm: text("tqm"), device: text("account") + " " + text("pin"),
+      v: 2, form: "teko", district: text("district"), tqm: text("tqm"), device: text("account") + " " + text("pin"),
       kind: kind, object_name: kind === "Obyekt" ? text("object_name") : "",
-      activity: kind === "Obyekt" ? text("activity") : "", owner: text("owner"),
-      phone: digits("phone"), street: text("street"), house: text("house"),
+      activity: kind === "Obyekt" ? text("activity") : "", lastname: text("lastname"), firstname: text("firstname"),
+      patronymic: text("patronymic"), nopatr: $("nopatr").checked,
+      phone: digits("phone"), mfy: text("mfy"), street: text("street"), no_sim: $("no_sim").checked,
+      no_house: $("no_house").checked, no_flat: $("no_flat").checked, house: text("house"),
       flat: kind === "Obyekt" ? "" : text("flat"), landmark: text("landmark"), sim: digits("sim")
     };
     if (inTelegram) {
