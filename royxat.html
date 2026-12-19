@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="referrer" content="no-referrer">
+<title>Ro'yxatdan o'tish</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f2f3f5);
+    --text: var(--tg-theme-text-color, #1c1d1f);
+    --hint: var(--tg-theme-hint-color, #8a8f98);
+    --accent: var(--tg-theme-button-color, #2481cc);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --danger: #d64545;
+    --ok: #2e9d5b;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg2); color: var(--text);
+    font: 16px/1.4 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 12px 12px 96px; }
+  h1 { font-size: 20px; margin: 4px 4px 2px; }
+  .sub { color: var(--hint); font-size: 14px; margin: 0 4px 12px; }
+  section { background: var(--bg); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
+  section h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--hint);
+    margin: 0 0 8px; font-weight: 600; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 10px 0 4px; }
+  label:first-of-type { margin-top: 0; }
+  input, select { width: 100%; font: inherit; color: var(--text); background: var(--bg2);
+    border: 1.5px solid transparent; border-radius: 10px; padding: 11px 12px; outline: none; }
+  input:focus, select:focus { border-color: var(--accent); }
+  .bad input, .bad select { border-color: var(--danger); }
+  .err { color: var(--danger); font-size: 13px; margin-top: 4px; display: none; }
+  .bad .err { display: block; }
+  .help { color: var(--hint); font-size: 12.5px; margin-top: 4px; }
+  .seg { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+  .seg button { font: inherit; font-size: 14.5px; padding: 10px 6px; border-radius: 10px; cursor: pointer;
+    border: 1.5px solid var(--bg2); background: var(--bg2); color: var(--text); }
+  .seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chips button { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 16px; cursor: pointer;
+    border: 1px solid var(--accent); background: transparent; color: var(--accent); max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 8px; font-weight: 400; }
+  .check input { width: 20px; height: 20px; padding: 0; }
+  .phone { display: flex; align-items: stretch; }
+  .phone span { background: var(--bg2); border-radius: 10px 0 0 10px; padding: 11px 4px 11px 12px; color: var(--hint); }
+  .phone input { border-radius: 0 10px 10px 0; padding-left: 4px; }
+  .fixed { font-weight: 600; }
+  .seg.one { grid-template-columns: 1fr; }
+  .seg.one button { text-align: left; padding: 11px 12px; }
+  .seg.missing button { border-color: var(--danger); }
+  section > div + div:not(.help) { margin-top: 12px; }
+  .hidden { display: none !important; }
+  #fallback { position: fixed; left: 12px; right: 12px; bottom: 12px; padding: 14px; border: 0; border-radius: var(--radius);
+    font: inherit; font-weight: 600; background: var(--accent); color: var(--accent-text); }
+  #notice { background: #fff4d6; color: #6b4e00; border-radius: var(--radius); padding: 10px 12px; font-size: 14px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>📋 Ro'yxatdan o'tish</h1>
+  <p class="sub">Hamma maydonni to'ldiring. Keyin bot Telegram raqamingizni so'raydi va ariza administratorga boradi.</p>
+  <div id="notice" class="hidden"></div>
+
+  <section>
+    <h2>1. Xizmat joyi</h2>
+    <div>
+      <label for="district">Shahar yoki tuman</label>
+      <select id="district"></select>
+      <div class="err">Shahar yoki tumanni tanlang</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Lavozim</h2>
+    <div class="seg one" id="role">
+      <button type="button" data-v="bolim_boshligi">🏢 Bo'lim boshlig'i</button>
+      <button type="button" data-v="tqm_boshligi">🛡 TQM boshlig'i</button>
+      <button type="button" data-v="operator">🎧 Operator</button>
+      <button type="button" data-v="elektrik">⚡️ Elektrik</button>
+      <button type="button" data-v="mxtm">👮 MXTM (mahalla huquq-tartibot inspektori)</button>
+      <button type="button" data-v="boshqa">📝 Boshqa lavozimdaman</button>
+    </div>
+    <div id="lavozimBox" class="hidden">
+      <label for="lavozim">Lavozimingiz nomi</label>
+      <input id="lavozim" maxlength="120" placeholder="Profilaktika inspektori" autocomplete="off">
+      <div class="err">Lavozimni to'liq yozing</div>
+    </div>
+    <div id="tqmBox" class="hidden">
+      <label for="tqm">Qaysi TQMga biriktirilgansiz</label>
+      <select id="tqm"></select>
+      <div class="err">TQMni tanlang</div>
+    </div>
+    <div id="rankBox" class="hidden">
+      <label for="rank">Unvoningiz</label>
+      <select id="rank"></select>
+      <div class="err">Unvonni tanlang</div>
+    </div>
+    <div id="rankOtherBox" class="hidden">
+      <label for="rank_other">Unvoningizni yozing</label>
+      <input id="rank_other" maxlength="60" autocomplete="off">
+      <div class="err">Unvonni yozing (ism yoki raqam emas)</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Shaxsiy ma'lumot</h2>
+    <div>
+      <label for="fio">F.I.Sh (to'liq)</label>
+      <input id="fio" maxlength="120" placeholder="Собиров Алишер Ахмадович" autocomplete="off">
+      <div class="err">Familiya, ism va otasining ismini yozing</div>
+      <div class="help">Lotin yoki kirill alifbosida yozing.</div>
+    </div>
+    <div>
+      <label for="mobile">Uyali telefon raqamingiz</label>
+      <div class="phone"><span>+998</span><input id="mobile" inputmode="tel" placeholder="90 123 45 67" maxlength="12" autocomplete="off"></div>
+      <div class="err">9 ta raqam: 90 123 45 67</div>
+      <label class="check"><input type="checkbox" id="same"> Telegram raqamim bilan bir xil</label>
+    </div>
+  </section>
+</main>
+<button id="fallback" type="button" class="hidden">Davom etish</button>
+
+<script>
+(function () {
+  "use strict";
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var inTelegram = tg && tg.platform && tg.platform !== "unknown";
+  var $ = function (id) { return document.getElementById(id); };
+  var OTHER = "other";
+
+  // Bot bergan tuman/TQM ro'yxati (?p=). Sahifa hech narsa saqlamaydi va hech qayerga yubormaydi:
+  // to'ldirilgan ma'lumot faqat Telegram orqali botga boradi.
+  function readPayload() {
+    try {
+      var raw = (new URLSearchParams(location.search).get("p") || "").replace(/-/g, "+").replace(/_/g, "/");
+      while (raw.length % 4) raw += "=";
+      var bin = atob(raw), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) { return null; }
+  }
+  var places = (readPayload() || {}).ds || {}, role = "";
+
+  // royxat_wizard.py dagi NEEDS_TQM, NEEDS_RANK va RANKS bilan bir xil (test tekshiradi)
+  var NEEDS_TQM = ["elektrik", "mxtm", "tqm_boshligi"];
+  var NEEDS_RANK = ["bolim_boshligi", "boshqa", "mxtm", "tqm_boshligi"];
+  var RANKS = ["Safdor", "Kichik serjant", "Serjant", "Katta serjant", "Kichik leytenant", "Leytenant", "Katta leytenant", "Kapitan", "Mayor", "Podpolkovnik", "Polkovnik"];
+
+  function fill(select, items) {
+    select.innerHTML = "";
+    select.appendChild(new Option("— tanlang —", ""));
+    items.forEach(function (it) { select.appendChild(new Option(it, it)); });
+  }
+  fill($("district"), Object.keys(places));
+  fill($("rank"), RANKS);
+  $("rank").appendChild(new Option("Boshqa — o'zim yozaman", OTHER));
+  function needs(list) { return list.indexOf(role) >= 0; }
+  function refresh() {
+    $("lavozimBox").classList.toggle("hidden", role !== "boshqa");
+    $("tqmBox").classList.toggle("hidden", !needs(NEEDS_TQM) || !$("district").value);
+    $("rankBox").classList.toggle("hidden", !needs(NEEDS_RANK));
+    $("rankOtherBox").classList.toggle("hidden", !needs(NEEDS_RANK) || $("rank").value !== OTHER);
+  }
+  $("district").addEventListener("change", function () { fill($("tqm"), places[this.value] || []); refresh(); });
+  $("rank").addEventListener("change", refresh);
+  $("role").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button");
+    if (!b) return;
+    role = b.dataset.v;
+    Array.prototype.forEach.call(this.children, function (c) { c.setAttribute("aria-pressed", String(c === b)); });
+    this.classList.remove("missing");
+    refresh();
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+  });
+
+  function digits(id) { return $(id).value.replace(/\D/g, ""); }
+  $("mobile").addEventListener("input", function () {
+    var d = digits("mobile");
+    if (d.indexOf("998") === 0 && d.length > 9) d = d.slice(3);
+    d = d.slice(0, 9);
+    this.value = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean).join(" ");
+  });
+  $("same").addEventListener("change", function () {
+    $("mobile").disabled = this.checked;
+    if (this.checked) { $("mobile").value = ""; check("mobile"); }
+  });
+
+  // Tekshiruvlar (bot ham qayta tekshiradi)
+  var rules = {
+    district: function (v) { return !!v; },
+    lavozim: function (v) { return role !== "boshqa" || v.trim().length >= 3; },
+    tqm: function (v) { return !needs(NEEDS_TQM) || !!v; },
+    rank: function (v) { return !needs(NEEDS_RANK) || !!v; },
+    rank_other: function (v) { return !needs(NEEDS_RANK) || $("rank").value !== OTHER || (v.trim().length >= 3 && !/\d/.test(v)); },
+    fio: function (v) { return !/\d/.test(v) && v.trim().split(/\s+/).filter(function (w) { return w.length > 1; }).length >= 2; },
+    mobile: function () { return $("same").checked || digits("mobile").length === 9; }
+  };
+  function check(id) {
+    var ok = rules[id]($(id).value || "");
+    $(id).closest("div:not(.phone)").classList.toggle("bad", !ok);
+    return ok;
+  }
+  Object.keys(rules).forEach(function (id) {
+    $(id).addEventListener("blur", function () { if (this.value) check(id); });
+    $(id).addEventListener("input", function () { if (this.closest(".bad")) check(id); });
+    $(id).addEventListener("change", function () { if (this.closest(".bad")) check(id); });
+  });
+
+  function submit() {
+    var bad = Object.keys(rules).filter(function (id) { return !check(id); });
+    if (!role) $("role").classList.add("missing");
+    if (bad.length || !role) {
+      var first = bad[0] === "district" || role ? $(bad[0]) : $("role");
+      first.scrollIntoView({behavior: "smooth", block: "center"});
+      if (first.focus) first.focus({preventScroll: true});
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+      return;
+    }
+    var text = function (id) { return $(id).value.trim(); };
+    var data = {
+      v: 1, form: "reg", district: text("district"), role: role,
+      tqm: needs(NEEDS_TQM) ? text("tqm") : "", lavozim: role === "boshqa" ? text("lavozim") : "",
+      rank: !needs(NEEDS_RANK) ? "" : text("rank") === OTHER ? text("rank_other") : text("rank"),
+      fio: text("fio"), mobile: digits("mobile"), same: $("same").checked
+    };
+    if (inTelegram) {
+      tg.sendData(JSON.stringify(data));      // bot ma'lumotni oladi, oyna o'zi yopiladi
+    } else {
+      $("notice").textContent = "Sinov rejimi: forma to'g'ri to'ldirildi. Yuborish uchun uni botdagi tugma orqali oching.";
+      $("notice").classList.remove("hidden");
+      $("notice").scrollIntoView({block: "center"});
+      window.__lastData = data;
+    }
+  }
+
+  if (inTelegram) {
+    tg.ready(); tg.expand();
+    tg.MainButton.setParams({text: "Davom etish", is_visible: true});
+    tg.MainButton.onClick(submit);
+  } else {
+    $("fallback").classList.remove("hidden");
+    $("fallback").addEventListener("click", submit);
+  }
+  if (!Object.keys(places).length) {
+    $("notice").textContent = "⚠️ Forma botdagi tugma orqali ochilmagan — hudud ro'yxati yo'q.";
+    $("notice").classList.remove("hidden");
+  }
+})();
+</script>
+</body>
+</html>
