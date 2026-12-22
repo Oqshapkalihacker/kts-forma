@@ -36,6 +36,10 @@
   .err { color: var(--danger); font-size: 13px; margin-top: 4px; display: none; }
   .bad .err { display: block; }
   .help { color: var(--hint); font-size: 12.5px; margin-top: 4px; }
+  .count { font-size: 13px; margin-top: 8px; color: var(--ok); }
+  .count.over { color: var(--danger); }
+  .bar { height: 5px; border-radius: 3px; background: var(--bg2); overflow: hidden; margin-bottom: 4px; }
+  .bar i { display: block; height: 100%; width: 0; background: currentColor; }
   .seg { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
   .seg button { font: inherit; font-size: 14.5px; padding: 10px 6px; border-radius: 10px; cursor: pointer;
     border: 1.5px solid var(--bg2); background: var(--bg2); color: var(--text); }
@@ -116,6 +120,7 @@
       <input id="object_name" maxlength="80" placeholder="Нур савдо маркази" autocomplete="off">
       <div class="err">Obyekt nomini yozing</div>
       <div class="help">Tuman va TQM nomini yozmang — bot o'zi qo'shadi.</div>
+      <div class="count hidden" aria-live="polite"><div class="bar"><i></i></div><span></span></div>
       <div id="activityBox" style="margin-top:12px">
         <label for="activity">Faoliyat turi</label>
         <select id="activity"></select>
@@ -143,6 +148,7 @@
       <div class="err">To'liq yozing, bosh harfning o'zi yetmaydi</div>
       <div class="help">Lotin yoki kirill — farqi yo'q, bot o'zi kirillga o'giradi.</div>
       <label class="check"><input type="checkbox" id="nopatr"> Pasportida otasining ismi yo'q</label>
+      <div class="count hidden" aria-live="polite"><div class="bar"><i></i></div><span></span></div>
     </div>
     <div>
       <label for="phone">Telefon</label>
@@ -329,6 +335,54 @@
     $(id).addEventListener("input", function () { if (this.closest(".bad")) check(id); });
     $(id).addEventListener("change", function () { if (this.closest(".bad")) check(id); });
   });
+
+  // HIMOYA'ga yoziladigan nom uzunligi: «tuman + TQM + nom», 80 belgigacha (hisob botdagi bilan bir xil — test tekshiradi)
+  var NAME_LIMIT = 80;
+  var PAIRS = {"o'": "ў", "g'": "ғ", sh: "ш", ch: "ч", yo: "ё", yu: "ю", ya: "я", ye: "е", ts: "ц"};
+  var ONE = {a: "а", b: "б", d: "д", e: "е", f: "ф", g: "г", h: "ҳ", i: "и", j: "ж", k: "к", l: "л", m: "м", n: "н", o: "о",
+    p: "п", q: "қ", r: "р", s: "с", t: "т", u: "у", v: "в", x: "х", y: "й", z: "з", c: "к", w: "в"};
+  var MARKS = [["ôöóòõŏōǒ", "o'"], ["ğĝǧġ", "g'"], ["şśŝš", "sh"], ["çćĉč", "ch"], ["üúùûūŭ", "u"], ["ıíìîïī", "i"],
+    ["áàâäãāă", "a"], ["éèêëēė", "e"], ["ñń", "n"]];
+  function cyrWord(word) {
+    if (/[\u0400-\u04ff]/.test(word)) return word;
+    word = word.toLowerCase();
+    MARKS.forEach(function (m) { word = word.replace(new RegExp("[" + m[0] + "]", "g"), m[1]); });
+    if (!/[a-z]/.test(word)) return word;
+    word = word.replace(/[ʻʼ‘’`]/g, "'");
+    var out = "", letter = /[a-z]/;
+    for (var i = 0; i < word.length; i++) {
+      var c = word[i], two = PAIRS[word.substr(i, 2)];
+      if (two) { out += two; i++; }
+      else if (c === "'") out += i && letter.test(word[i - 1]) && letter.test(word[i + 1] || "") ? "ъ" : "";
+      else out += ONE[c] || c;
+    }
+    return out;
+  }
+  function words(v) { return v.trim().split(/\s+/).filter(Boolean).map(cyrWord).join(" "); }
+  function fullName(district, tqm, name) {
+    var head = district.replace(" тумани", " т.").replace(" шаҳар", " ш.").toLowerCase();
+    if (tqm && name.indexOf(tqm.toLowerCase()) < 0) head += " " + tqm.toLowerCase();
+    return head + " " + name;
+  }
+  window.__nameLength = function (district, tqm, name) { return fullName(district, tqm, words(name)).length; };
+  function counter() {
+    var object = kind === "Obyekt", box = (object ? $("objectNameBox") : $("nopatr").closest("div")).querySelector(".count");
+    var other = (object ? $("nopatr").closest("div") : $("objectNameBox")).querySelector(".count");
+    var name = object ? $("object_name").value : ["lastname", "firstname", "patronymic"].map(function (id) { return $(id).value; })
+      .join(" ").replace(/[^A-Za-z\u00c0-\u024f\u0400-\u04ff0-9_\s'\-ʻʼ‘’`]/g, " ");
+    var show = !!kind && !!name.trim() && !!$("district").value && !!$("tqm").value;
+    other.classList.add("hidden");
+    box.classList.toggle("hidden", !show);
+    if (!show) return;
+    var size = window.__nameLength($("district").value, $("tqm").value, (object ? "" : "кв ") + name), over = size - NAME_LIMIT;
+    box.classList.toggle("over", over > 0);
+    box.querySelector("i").style.width = Math.min(100, size / NAME_LIMIT * 100) + "%";
+    box.querySelector("span").textContent = "HIMOYA'dagi nom (tuman va TQM bilan): " + size + "/" + NAME_LIMIT + " belgi" +
+      (over > 0 ? " — " + over + " ta ortiq. Qisqaroq yozing, aks holda bot o'zi qisqartiradi." : ", yana " + -over + " ta sig'adi");
+  }
+  ["object_name", "lastname", "firstname", "patronymic"].forEach(function (id) { $(id).addEventListener("input", counter); });
+  ["district", "tqm", "nopatr"].forEach(function (id) { $(id).addEventListener("change", counter); });
+  $("kind").addEventListener("click", counter);
 
   function submit() {
     var bad = Object.keys(rules).filter(function (id) { return !check(id); });
